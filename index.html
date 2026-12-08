@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>২৪ ঘণ্টার রুটিন ম্যানেজার</title>
-    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
             --bg-dark: #0a1128;
@@ -23,7 +22,7 @@
             box-sizing: border-box;
             margin: 0;
             padding: 0;
-            font-family: 'Hind Siliguri', sans-serif;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Bengali', 'Hind Siliguri', sans-serif;
         }
 
         body {
@@ -33,7 +32,6 @@
             max-width: 600px;
             margin: 0 auto;
             padding-bottom: 80px;
-            scroll-behavior: smooth;
         }
 
         /* হেডার ডিজাইন */
@@ -44,19 +42,18 @@
             border: 1px solid var(--gold);
             border-radius: 16px;
             margin-bottom: 20px;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
         }
 
         .header h1 {
             color: var(--gold);
-            font-size: 24px;
+            font-size: 23px;
             font-weight: 700;
-            letter-spacing: 0.5px;
         }
 
         .header p {
             color: var(--text-muted);
-            font-size: 14px;
+            font-size: 13px;
             margin-top: 4px;
         }
 
@@ -67,13 +64,11 @@
             border-radius: 14px;
             padding: 16px;
             margin-bottom: 24px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
-            transition: border-color 0.3s;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
         }
 
         .input-box.editing-mode {
             border: 1.5px solid var(--blue-accent);
-            box-shadow: 0 0 15px rgba(59, 130, 246, 0.25);
         }
 
         .input-group {
@@ -94,7 +89,7 @@
             align-items: center;
         }
 
-        input[type="time"], input[type="text"], textarea {
+        input[type="time"], textarea {
             width: 100%;
             background-color: #080d1e;
             border: 1px solid var(--card-border);
@@ -103,7 +98,6 @@
             border-radius: 8px;
             font-size: 15px;
             outline: none;
-            transition: border 0.3s;
         }
 
         input[type="time"]::-webkit-calendar-picker-indicator {
@@ -135,7 +129,6 @@
             font-size: 16px;
             font-weight: 700;
             cursor: pointer;
-            transition: transform 0.2s;
         }
 
         .btn-add.update-mode {
@@ -172,19 +165,12 @@
             border-left: 5px solid var(--gold);
             border-radius: 14px;
             padding: 16px;
-            position: relative;
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
-            animation: fadeIn 0.3s ease-in-out;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
         }
 
         .routine-card.active-edit {
             border-color: var(--blue-accent);
             border-left-color: var(--blue-accent);
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
         }
 
         .card-header {
@@ -250,18 +236,13 @@
             display: flex;
             align-items: flex-start;
             gap: 10px;
-            background-color: rgba(8, 13, 30, 0.6);
+            background-color: rgba(8, 13, 30, 0.65);
             padding: 8px 12px;
             border-radius: 8px;
             border: 1px solid rgba(255, 255, 255, 0.05);
             font-size: 15px;
             line-height: 1.4;
             cursor: pointer;
-            transition: background 0.2s;
-        }
-
-        .task-line-item:hover {
-            background-color: rgba(8, 13, 30, 0.9);
         }
 
         .task-line-item.completed span {
@@ -272,7 +253,7 @@
         .bullet-icon {
             color: var(--green-accent);
             font-weight: bold;
-            font-size: 16px;
+            font-size: 15px;
             margin-top: 1px;
         }
 
@@ -294,7 +275,7 @@
 
     <div class="header">
         <h1>⏱️ ২৪ ঘণ্টার রুটিন</h1>
-        <p>প্রতিটি সময়ের কাজ ও তালিকা সাজিয়ে রাখুন</p>
+        <p>১০০% অফলাইন • প্রতিটি সময়ের কাজ ও তালিকা সাজিয়ে রাখুন</p>
     </div>
 
     <!-- ইনপুট ও এডিট ফর্ম -->
@@ -302,9 +283,9 @@
         <div class="input-group">
             <label id="formTitleLabel">সময় নির্ধারণ করুন (শুরু থেকে শেষ):</label>
             <div class="time-row">
-                <input type="time" id="startTime" required>
+                <input type="time" id="startTime">
                 <span style="color: var(--gold); font-weight: bold;">থেকে</span>
-                <input type="time" id="endTime" required>
+                <input type="time" id="endTime">
             </div>
         </div>
 
@@ -323,14 +304,19 @@
     <div id="routineContainer" class="routine-list"></div>
 
     <script>
-        let routines = JSON.parse(localStorage.getItem('my24HourRoutines')) || [];
+        let routines = [];
+        try {
+            routines = JSON.parse(localStorage.getItem('my24HourRoutines')) || [];
+        } catch (e) {
+            routines = [];
+        }
+
         let editingId = null;
 
-        // ১২-ঘণ্টার ফরম্যাটে সময় দেখানোর ফাংশন (AM/PM সহ)
         function formatTime12Hour(timeStr) {
             if (!timeStr) return '';
             let [hours, minutes] = timeStr.split(':');
-            hours = parseInt(hours);
+            hours = parseInt(hours, 10);
             const ampm = hours >= 12 ? 'PM' : 'AM';
             hours = hours % 12;
             hours = hours ? hours : 12;
@@ -339,7 +325,11 @@
 
         function saveAndRender() {
             routines.sort((a, b) => a.startRaw.localeCompare(b.startRaw));
-            localStorage.setItem('my24HourRoutines', JSON.stringify(routines));
+            try {
+                localStorage.setItem('my24HourRoutines', JSON.stringify(routines));
+            } catch (e) {
+                // স্টোরেজ ব্লক থাকলেও অ্যাপ যেন কাজ করে
+            }
             renderRoutines();
         }
 
@@ -362,11 +352,9 @@
                 .filter(line => line.length > 0);
 
             if (editingId !== null) {
-                // এডিট মোড: বিদ্যমান রুটিন আপডেট করা
                 const index = routines.findIndex(r => r.id === editingId);
                 if (index !== -1) {
                     const oldTasks = routines[index].tasks;
-                    // পুরনো কোনো লাইন অপরিবর্তিত থাকলে তার টিক মার্ক (done) ধরে রাখা
                     const updatedTasks = newLinesText.map(text => {
                         const existing = oldTasks.find(t => t.text === text);
                         return { text: text, done: existing ? existing.done : false };
@@ -382,7 +370,6 @@
                 }
                 resetFormState();
             } else {
-                // নতুন রুটিন তৈরি
                 const lines = newLinesText.map(text => ({ text: text, done: false }));
                 const newRoutine = {
                     id: Date.now(),
@@ -403,13 +390,10 @@
             if (!routine) return;
 
             editingId = id;
-
-            // ফর্মে ডেটা বসিয়ে দেওয়া
             document.getElementById('startTime').value = routine.startRaw;
             document.getElementById('endTime').value = routine.endRaw;
             document.getElementById('taskInput').value = routine.tasks.map(t => t.text).join('\n');
 
-            // ফর্মের UI এডিট মোডে নেওয়া
             document.getElementById('inputBox').classList.add('editing-mode');
             document.getElementById('formTitleLabel').innerText = '✏️ রুটিন এডিট করুন (সময় পরিবর্তন করুন):';
             const submitBtn = document.getElementById('submitBtn');
@@ -418,7 +402,6 @@
             document.getElementById('cancelBtn').style.display = 'block';
 
             renderRoutines();
-            // পেজের ওপরে ফর্মের কাছে স্ক্রল করে নেওয়া
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -500,7 +483,6 @@
             });
         }
 
-        // পেজ লোড হলে রুটিন দেখানো
         renderRoutines();
     </script>
 </body>
