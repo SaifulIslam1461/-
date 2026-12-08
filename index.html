@@ -15,6 +15,7 @@
             --text-main: #ffffff;
             --text-muted: #a0aec0;
             --green-accent: #10b981;
+            --blue-accent: #3b82f6;
             --danger: #ef4444;
         }
 
@@ -32,6 +33,7 @@
             max-width: 600px;
             margin: 0 auto;
             padding-bottom: 80px;
+            scroll-behavior: smooth;
         }
 
         /* হেডার ডিজাইন */
@@ -58,7 +60,7 @@
             margin-top: 4px;
         }
 
-        /* নতুন রুটিন যোগ করার ফর্ম বক্স */
+        /* ইনপুট ও এডিট ফর্ম বক্স */
         .input-box {
             background-color: var(--card-bg);
             border: 1px solid var(--card-border);
@@ -66,6 +68,12 @@
             padding: 16px;
             margin-bottom: 24px;
             box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            transition: border-color 0.3s;
+        }
+
+        .input-box.editing-mode {
+            border: 1.5px solid var(--blue-accent);
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.25);
         }
 
         .input-group {
@@ -108,12 +116,17 @@
 
         textarea {
             resize: vertical;
-            min-height: 85px;
+            min-height: 95px;
             line-height: 1.5;
         }
 
+        .form-actions {
+            display: flex;
+            gap: 10px;
+        }
+
         .btn-add {
-            width: 100%;
+            flex: 1;
             background: linear-gradient(135deg, #f5b700, #d99b00);
             color: #0a1128;
             border: none;
@@ -122,10 +135,27 @@
             font-size: 16px;
             font-weight: 700;
             cursor: pointer;
-            transition: transform 0.2s, box-shadow 0.2s;
+            transition: transform 0.2s;
         }
 
-        .btn-add:active {
+        .btn-add.update-mode {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: #ffffff;
+        }
+
+        .btn-cancel {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-main);
+            border: 1px solid var(--card-border);
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            display: none;
+        }
+
+        .btn-add:active, .btn-cancel:active {
             transform: scale(0.98);
         }
 
@@ -147,6 +177,11 @@
             animation: fadeIn 0.3s ease-in-out;
         }
 
+        .routine-card.active-edit {
+            border-color: var(--blue-accent);
+            border-left-color: var(--blue-accent);
+        }
+
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(10px); }
             to { opacity: 1; transform: translateY(0); }
@@ -159,6 +194,8 @@
             border-bottom: 1px dashed var(--card-border);
             padding-bottom: 10px;
             margin-bottom: 12px;
+            gap: 8px;
+            flex-wrap: wrap;
         }
 
         .time-badge {
@@ -174,6 +211,22 @@
             gap: 6px;
         }
 
+        .card-actions {
+            display: flex;
+            gap: 6px;
+        }
+
+        .edit-btn {
+            background: rgba(59, 130, 246, 0.15);
+            color: #60a5fa;
+            border: 1px solid rgba(59, 130, 246, 0.35);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
         .delete-btn {
             background: rgba(239, 68, 68, 0.15);
             color: var(--danger);
@@ -181,6 +234,7 @@
             padding: 4px 10px;
             border-radius: 6px;
             font-size: 12px;
+            font-weight: 600;
             cursor: pointer;
         }
 
@@ -243,10 +297,10 @@
         <p>প্রতিটি সময়ের কাজ ও তালিকা সাজিয়ে রাখুন</p>
     </div>
 
-    <!-- ইনপুট ফর্ম -->
-    <div class="input-box">
+    <!-- ইনপুট ও এডিট ফর্ম -->
+    <div id="inputBox" class="input-box">
         <div class="input-group">
-            <label>সময় নির্ধারণ করুন (শুরু থেকে শেষ):</label>
+            <label id="formTitleLabel">সময় নির্ধারণ করুন (শুরু থেকে শেষ):</label>
             <div class="time-row">
                 <input type="time" id="startTime" required>
                 <span style="color: var(--gold); font-weight: bold;">থেকে</span>
@@ -259,7 +313,10 @@
             <textarea id="taskInput" placeholder="যেমন:&#10;ফজরের নামাজ ও কুরআন তিলাওয়াত&#10;সকালের নাস্তা&#10;পছন্দের গজল/গান শোনা"></textarea>
         </div>
 
-        <button class="btn-add" onclick="addRoutine()">+ রুটিন বক্স তৈরি করুন</button>
+        <div class="form-actions">
+            <button id="submitBtn" class="btn-add" onclick="handleSaveRoutine()">+ রুটিন বক্স তৈরি করুন</button>
+            <button id="cancelBtn" class="btn-cancel" onclick="cancelEdit()">বাতিল</button>
+        </div>
     </div>
 
     <!-- রুটিন বক্সগুলো যেখানে দেখাবে -->
@@ -267,6 +324,7 @@
 
     <script>
         let routines = JSON.parse(localStorage.getItem('my24HourRoutines')) || [];
+        let editingId = null;
 
         // ১২-ঘণ্টার ফরম্যাটে সময় দেখানোর ফাংশন (AM/PM সহ)
         function formatTime12Hour(timeStr) {
@@ -280,13 +338,12 @@
         }
 
         function saveAndRender() {
-            // সময় অনুযায়ী সিরিয়াল ঠিক রাখা
             routines.sort((a, b) => a.startRaw.localeCompare(b.startRaw));
             localStorage.setItem('my24HourRoutines', JSON.stringify(routines));
             renderRoutines();
         }
 
-        function addRoutine() {
+        function handleSaveRoutine() {
             const startRaw = document.getElementById('startTime').value;
             const endRaw = document.getElementById('endTime').value;
             const rawTasks = document.getElementById('taskInput').value.trim();
@@ -300,25 +357,88 @@
                 return;
             }
 
-            // এন্টার দিয়ে লেখা প্রতিটি লাইনকে আলাদা আইটেম বানানো
-            const lines = rawTasks.split('\n')
+            const newLinesText = rawTasks.split('\n')
                 .map(line => line.trim())
-                .filter(line => line.length > 0)
-                .map(text => ({ text: text, done: false }));
+                .filter(line => line.length > 0);
 
-            const newRoutine = {
-                id: Date.now(),
-                startRaw: startRaw,
-                endRaw: endRaw,
-                displayTime: `${formatTime12Hour(startRaw)} - ${formatTime12Hour(endRaw)}`,
-                tasks: lines
-            };
+            if (editingId !== null) {
+                // এডিট মোড: বিদ্যমান রুটিন আপডেট করা
+                const index = routines.findIndex(r => r.id === editingId);
+                if (index !== -1) {
+                    const oldTasks = routines[index].tasks;
+                    // পুরনো কোনো লাইন অপরিবর্তিত থাকলে তার টিক মার্ক (done) ধরে রাখা
+                    const updatedTasks = newLinesText.map(text => {
+                        const existing = oldTasks.find(t => t.text === text);
+                        return { text: text, done: existing ? existing.done : false };
+                    });
 
-            routines.push(newRoutine);
-            
-            // ইনপুট বক্স খালি করা
-            document.getElementById('taskInput').value = '';
+                    routines[index] = {
+                        ...routines[index],
+                        startRaw: startRaw,
+                        endRaw: endRaw,
+                        displayTime: `${formatTime12Hour(startRaw)} - ${formatTime12Hour(endRaw)}`,
+                        tasks: updatedTasks
+                    };
+                }
+                resetFormState();
+            } else {
+                // নতুন রুটিন তৈরি
+                const lines = newLinesText.map(text => ({ text: text, done: false }));
+                const newRoutine = {
+                    id: Date.now(),
+                    startRaw: startRaw,
+                    endRaw: endRaw,
+                    displayTime: `${formatTime12Hour(startRaw)} - ${formatTime12Hour(endRaw)}`,
+                    tasks: lines
+                };
+                routines.push(newRoutine);
+                document.getElementById('taskInput').value = '';
+            }
+
             saveAndRender();
+        }
+
+        function startEdit(id) {
+            const routine = routines.find(r => r.id === id);
+            if (!routine) return;
+
+            editingId = id;
+
+            // ফর্মে ডেটা বসিয়ে দেওয়া
+            document.getElementById('startTime').value = routine.startRaw;
+            document.getElementById('endTime').value = routine.endRaw;
+            document.getElementById('taskInput').value = routine.tasks.map(t => t.text).join('\n');
+
+            // ফর্মের UI এডিট মোডে নেওয়া
+            document.getElementById('inputBox').classList.add('editing-mode');
+            document.getElementById('formTitleLabel').innerText = '✏️ রুটিন এডিট করুন (সময় পরিবর্তন করুন):';
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.innerText = '✔ আপডেট করুন';
+            submitBtn.classList.add('update-mode');
+            document.getElementById('cancelBtn').style.display = 'block';
+
+            renderRoutines();
+            // পেজের ওপরে ফর্মের কাছে স্ক্রল করে নেওয়া
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function cancelEdit() {
+            resetFormState();
+            renderRoutines();
+        }
+
+        function resetFormState() {
+            editingId = null;
+            document.getElementById('startTime').value = '';
+            document.getElementById('endTime').value = '';
+            document.getElementById('taskInput').value = '';
+
+            document.getElementById('inputBox').classList.remove('editing-mode');
+            document.getElementById('formTitleLabel').innerText = 'সময় নির্ধারণ করুন (শুরু থেকে শেষ):';
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.innerText = '+ রুটিন বক্স তৈরি করুন';
+            submitBtn.classList.remove('update-mode');
+            document.getElementById('cancelBtn').style.display = 'none';
         }
 
         function toggleTask(routineId, taskIndex) {
@@ -331,6 +451,9 @@
 
         function deleteRoutine(id) {
             if (confirm('আপনি কি এই সময়ের রুটিন বক্সটি মুছে ফেলতে চান?')) {
+                if (editingId === id) {
+                    resetFormState();
+                }
                 routines = routines.filter(r => r.id !== id);
                 saveAndRender();
             }
@@ -351,7 +474,7 @@
 
             routines.forEach(routine => {
                 const card = document.createElement('div');
-                card.className = 'routine-card';
+                card.className = `routine-card ${editingId === routine.id ? 'active-edit' : ''}`;
 
                 const tasksHtml = routine.tasks.map((task, idx) => `
                     <li class="task-line-item ${task.done ? 'completed' : ''}" onclick="toggleTask(${routine.id}, ${idx})">
@@ -363,7 +486,10 @@
                 card.innerHTML = `
                     <div class="card-header">
                         <div class="time-badge">🕒 ${routine.displayTime}</div>
-                        <button class="delete-btn" onclick="deleteRoutine(${routine.id})">মুছুন</button>
+                        <div class="card-actions">
+                            <button class="edit-btn" onclick="startEdit(${routine.id})">এডিট</button>
+                            <button class="delete-btn" onclick="deleteRoutine(${routine.id})">মুছুন</button>
+                        </div>
                     </div>
                     <ul class="task-lines">
                         ${tasksHtml}
